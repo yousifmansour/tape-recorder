@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="28%" cy="16%" r="96%">
+      <stop offset="0" stop-color="#3c2b20"/>
+      <stop offset=".55" stop-color="#1c1612"/>
+      <stop offset="1" stop-color="#0e0b09"/>
+    </radialGradient>
+    <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf2e3"/>
+      <stop offset=".55" stop-color="#e6d6bd"/>
+      <stop offset="1" stop-color="#c8b08a"/>
+    </linearGradient>
+    <linearGradient id="label" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffaf1"/>
+      <stop offset="1" stop-color="#efe2cc"/>
+    </linearGradient>
+    <linearGradient id="stripe" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f26a4b"/>
+      <stop offset="1" stop-color="#cf3c22"/>
+    </linearGradient>
+    <radialGradient id="tape" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#1a120d"/>
+      <stop offset=".55" stop-color="#33241b"/>
+      <stop offset=".82" stop-color="#4a3729"/>
+      <stop offset="1" stop-color="#2a1e16"/>
+    </radialGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="16" stdDeviation="15" flood-color="#000000" flood-opacity=".6"/>
+    </filter>
+    <clipPath id="labelClip">
+      <rect x="86" y="148" width="340" height="146" rx="11"/>
+    </clipPath>
+    <clipPath id="windowClip">
+      <rect x="148" y="198" width="216" height="82" rx="15"/>
+    </clipPath>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="258" r="222" fill="none" stroke="#f4d3a4" stroke-opacity=".06" stroke-width="2"/>
+  <circle cx="256" cy="258" r="174" fill="none" stroke="#f4d3a4" stroke-opacity=".045" stroke-width="2"/>
+
+  <!-- cassette shell -->
+  <g filter="url(#shadow)">
+    <rect x="62" y="132" width="388" height="246" rx="30" fill="url(#shell)"/>
+    <rect x="63" y="133" width="386" height="244" rx="29" fill="none" stroke="#fffaf0" stroke-opacity=".55" stroke-width="2"/>
+    <rect x="62" y="132" width="388" height="246" rx="30" fill="none" stroke="#9d8b70" stroke-opacity=".7" stroke-width="2"/>
+  </g>
+
+  <!-- paper label -->
+  <g clip-path="url(#labelClip)">
+    <rect x="86" y="148" width="340" height="146" fill="url(#label)"/>
+    <rect x="86" y="148" width="340" height="38" fill="url(#stripe)"/>
+    <rect x="86" y="185" width="340" height="2" fill="#000" opacity=".12"/>
+  </g>
+  <rect x="86" y="148" width="340" height="146" rx="11" fill="none" stroke="#c7b598" stroke-width="2"/>
+
+  <!-- reel window -->
+  <rect x="146" y="196" width="220" height="86" rx="17" fill="#a89578"/>
+  <rect x="148" y="198" width="216" height="82" rx="15" fill="#130f0c"/>
+  <g clip-path="url(#windowClip)">
+    <rect x="148" y="198" width="216" height="82" fill="#130f0c"/>
+    <circle cx="195" cy="239" r="31" fill="url(#tape)"/>
+    <circle cx="317" cy="239" r="16" fill="url(#tape)"/>
+    <circle cx="195" cy="239" r="31" fill="none" stroke="#1a120d" stroke-opacity=".55" stroke-width="1.5"/>
+    <circle cx="317" cy="239" r="16" fill="none" stroke="#1a120d" stroke-opacity=".55" stroke-width="1.5"/>
+
+    <g>
+      <circle cx="195" cy="239" r="14.5" fill="#f3e8d5" stroke="#a9967a" stroke-width="1.6"/>
+      <g fill="#2b1e16">
+        <circle cx="195" cy="231" r="2.1"/>
+        <circle cx="202.8" cy="234.5" r="2.1"/>
+        <circle cx="202.8" cy="243.5" r="2.1"/>
+        <circle cx="195" cy="247" r="2.1"/>
+        <circle cx="187.2" cy="243.5" r="2.1"/>
+        <circle cx="187.2" cy="234.5" r="2.1"/>
+      </g>
+      <circle cx="195" cy="239" r="5.8" fill="#1b140f"/>
+      <path d="M195 239V229" stroke="#1b140f" stroke-width="3.4" stroke-linecap="round"/>
+      <circle cx="195" cy="224.4" r="1.8" fill="#e54d32"/>
+    </g>
+
+    <g>
+      <circle cx="317" cy="239" r="14.5" fill="#f3e8d5" stroke="#a9967a" stroke-width="1.6"/>
+      <g fill="#2b1e16">
+        <circle cx="317" cy="231" r="2.1"/>
+        <circle cx="324.8" cy="234.5" r="2.1"/>
+        <circle cx="324.8" cy="243.5" r="2.1"/>
+        <circle cx="317" cy="247" r="2.1"/>
+        <circle cx="309.2" cy="243.5" r="2.1"/>
+        <circle cx="309.2" cy="234.5" r="2.1"/>
+      </g>
+      <circle cx="317" cy="239" r="5.8" fill="#1b140f"/>
+      <path d="M317 239V229" stroke="#1b140f" stroke-width="3.4" stroke-linecap="round"/>
+      <circle cx="317" cy="224.4" r="1.8" fill="#e54d32"/>
+    </g>
+
+    <path d="M148 198H250L214 280H148Z" fill="#ffffff" opacity=".06"/>
+  </g>
+
+  <!-- head opening -->
+  <path d="M142 378L170 306H342L370 378Z" fill="#1c1612"/>
+  <path d="M142 378L170 306H342L370 378" fill="none" stroke="#fff6e8" stroke-opacity=".28" stroke-width="2"/>
+  <circle cx="198" cy="346" r="9" fill="#0b0907" stroke="#57483b" stroke-width="2"/>
+  <circle cx="314" cy="346" r="9" fill="#0b0907" stroke="#57483b" stroke-width="2"/>
+
+  <!-- screws -->
+  <g fill="#a08e75" stroke="#6d5f4c" stroke-width="1.5">
+    <circle cx="79" cy="149" r="5"/>
+    <circle cx="433" cy="149" r="5"/>
+    <circle cx="79" cy="361" r="5"/>
+    <circle cx="433" cy="361" r="5"/>
+    <circle cx="256" cy="346" r="5.5"/>
+  </g>
+  <g stroke="#6a5c4a" stroke-width="1.6" stroke-linecap="round">
+    <path d="M77 150.6L81 147.4"/>
+    <path d="M431 150.6L435 147.4"/>
+    <path d="M77 362.6L81 359.4"/>
+    <path d="M431 362.6L435 359.4"/>
+    <path d="M254 347.6L258 344.4"/>
+  </g>
+</svg>

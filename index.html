@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tape Recorder</title>
+  <meta name="description" content="A simple three-track, ten-minute tape recorder for practice. Record, rewind, and play back — everything stays on your device.">
+  <meta name="theme-color" content="#15110e">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Tape Recorder">
+  <meta property="og:title" content="Tape Recorder">
+  <meta property="og:description" content="Three tracks. Ten minutes each. Record and play back, right in your browser.">
+  <meta property="og:type" content="website">
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <main class="stage">
+    <section class="recorder" id="recorder" data-state="idle" aria-label="Tape recorder">
+      <span class="screw screw-tl" aria-hidden="true"></span>
+      <span class="screw screw-tr" aria-hidden="true"></span>
+      <span class="screw screw-bl" aria-hidden="true"></span>
+      <span class="screw screw-br" aria-hidden="true"></span>
+
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-model" aria-hidden="true">TR-3</span>
+          <h1 class="brand-name">Tape Recorder</h1>
+        </div>
+        <p class="spec" aria-label="Three tracks, ten minutes each">3 &times; 10 MIN</p>
+      </header>
+
+      <section class="deck" aria-label="Cassette deck">
+        <div class="cassette-window">
+          <svg class="cassette" viewBox="0 0 360 224" role="img" aria-labelledby="cassetteTitle" xmlns="http://www.w3.org/2000/svg">
+            <title id="cassetteTitle">Cassette for track A</title>
+            <defs>
+              <linearGradient id="shellGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#f7eedf"/>
+                <stop offset=".42" stop-color="#e9dcc6"/>
+                <stop offset="1" stop-color="#cebca0"/>
+              </linearGradient>
+              <linearGradient id="labelGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#fcf7ed"/>
+                <stop offset="1" stop-color="#f0e4cf"/>
+              </linearGradient>
+              <linearGradient id="stripeGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ec573a"/>
+                <stop offset="1" stop-color="#cc3a21"/>
+              </linearGradient>
+              <radialGradient id="tapeGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0" stop-color="#17110d"/>
+                <stop offset=".42" stop-color="#36271d"/>
+                <stop offset=".72" stop-color="#4b392b"/>
+                <stop offset=".86" stop-color="#392a20"/>
+                <stop offset="1" stop-color="#261b14"/>
+              </radialGradient>
+              <linearGradient id="sheenGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ffffff" stop-opacity=".16"/>
+                <stop offset=".45" stop-color="#ffffff" stop-opacity="0"/>
+              </linearGradient>
+              <clipPath id="labelClip">
+                <rect x="22" y="13" width="316" height="134" rx="5.5"/>
+              </clipPath>
+              <clipPath id="windowClip">
+                <rect x="79" y="77" width="202" height="66" rx="10"/>
+              </clipPath>
+              <filter id="cassetteDrop" x="-10%" y="-10%" width="120%" height="130%">
+                <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#000000" flood-opacity=".45"/>
+              </filter>
+            </defs>
+
+            <!-- cassette shell -->
+            <g filter="url(#cassetteDrop)">
+              <rect x="4" y="2" width="352" height="216" rx="15" fill="url(#shellGrad)"/>
+              <rect x="4.75" y="2.75" width="350.5" height="214.5" rx="14.25" fill="none" stroke="#fff9ee" stroke-opacity=".55" stroke-width="1"/>
+              <rect x="4" y="2" width="352" height="216" rx="15" fill="none" stroke="#9e8d73" stroke-opacity=".7" stroke-width="1"/>
+            </g>
+
+            <!-- paper label -->
+            <g clip-path="url(#labelClip)">
+              <rect x="22" y="13" width="316" height="134" fill="url(#labelGrad)"/>
+              <rect x="22" y="13" width="316" height="28" fill="url(#stripeGrad)"/>
+              <rect x="22" y="40" width="316" height="1" fill="#000000" opacity=".12"/>
+            </g>
+            <rect x="22" y="13" width="316" height="134" rx="5.5" fill="none" stroke="#c9b99f" stroke-width="1"/>
+            <text class="tape-meta" x="34" y="31.5" fill="#fff3e3">PRACTICE TAPE</text>
+            <text class="tape-meta tape-meta-end" x="326" y="31.5" fill="#fff3e3">10 MIN</text>
+            <text class="tape-title" id="tapeTitle" x="180" y="67.5" text-anchor="middle">TRACK A</text>
+
+            <!-- reel window -->
+            <rect x="78" y="76" width="204" height="68" rx="11" fill="#a8967b"/>
+            <rect x="79" y="77" width="202" height="66" rx="10" fill="#120e0b"/>
+            <g clip-path="url(#windowClip)">
+              <rect x="79" y="77" width="202" height="66" fill="#130f0c"/>
+              <circle id="tapeLeft" cx="130" cy="110" r="25" fill="url(#tapeGrad)"/>
+              <circle id="tapeRight" cx="230" cy="110" r="10.5" fill="url(#tapeGrad)"/>
+              <circle cx="130" cy="110" r="25" fill="none" stroke="#1a120d" stroke-opacity=".55" stroke-width=".8"/>
+              <circle cx="230" cy="110" r="10.5" fill="none" stroke="#1a120d" stroke-opacity=".55" stroke-width=".8"/>
+
+              <g class="reel-spin reel-left" aria-hidden="true">
+                <circle cx="130" cy="110" r="9.6" fill="#f1e6d3" stroke="#ac9a7f" stroke-width="1"/>
+                <g fill="#2b1e16">
+                  <circle cx="130" cy="104.3" r="1.35"/>
+                  <circle cx="134.94" cy="107.15" r="1.35"/>
+                  <circle cx="134.94" cy="112.85" r="1.35"/>
+                  <circle cx="130" cy="115.7" r="1.35"/>
+                  <circle cx="125.06" cy="112.85" r="1.35"/>
+                  <circle cx="125.06" cy="107.15" r="1.35"/>
+                </g>
+                <circle cx="130" cy="110" r="3.9" fill="#1b140f"/>
+                <path d="M130 110L130 103.6" stroke="#1b140f" stroke-width="2.2" stroke-linecap="round"/>
+                <circle cx="130" cy="100.4" r="1.15" fill="#e54d32"/>
+              </g>
+
+              <g class="reel-spin reel-right" aria-hidden="true">
+                <circle cx="230" cy="110" r="9.6" fill="#f1e6d3" stroke="#ac9a7f" stroke-width="1"/>
+                <g fill="#2b1e16">
+                  <circle cx="230" cy="104.3" r="1.35"/>
+                  <circle cx="234.94" cy="107.15" r="1.35"/>
+                  <circle cx="234.94" cy="112.85" r="1.35"/>
+                  <circle cx="230" cy="115.7" r="1.35"/>
+                  <circle cx="225.06" cy="112.85" r="1.35"/>
+                  <circle cx="225.06" cy="107.15" r="1.35"/>
+                </g>
+                <circle cx="230" cy="110" r="3.9" fill="#1b140f"/>
+                <path d="M230 110L230 103.6" stroke="#1b140f" stroke-width="2.2" stroke-linecap="round"/>
+                <circle cx="230" cy="100.4" r="1.15" fill="#e54d32"/>
+              </g>
+
+              <rect x="79" y="77" width="202" height="66" fill="url(#sheenGrad)"/>
+            </g>
+
+            <!-- molded text + head opening -->
+            <text class="tape-emboss" x="180" y="161.5" text-anchor="middle">LOW NOISE · HIGH OUTPUT</text>
+            <path d="M98 218L114 171H246L262 218Z" fill="#1c1612"/>
+            <path d="M98 218L114 171H246L262 218" fill="none" stroke="#f8efe0" stroke-opacity=".28" stroke-width="1"/>
+            <circle cx="140" cy="200" r="5.6" fill="#0b0907" stroke="#54463a" stroke-width="1.2"/>
+            <circle cx="220" cy="200" r="5.6" fill="#0b0907" stroke="#54463a" stroke-width="1.2"/>
+
+            <!-- screws -->
+            <g fill="#9d8c74" stroke="#695c4b" stroke-width=".8">
+              <circle cx="18" cy="16" r="3.2"/>
+              <circle cx="342" cy="16" r="3.2"/>
+              <circle cx="18" cy="204" r="3.2"/>
+              <circle cx="342" cy="204" r="3.2"/>
+              <circle cx="180" cy="200" r="3.2"/>
+            </g>
+            <g stroke="#665847" stroke-width=".9" stroke-linecap="round">
+              <path d="M16.5 17.4L19.5 14.6"/>
+              <path d="M340.5 17.4L343.5 14.6"/>
+              <path d="M16.2 205.3L19.8 202.7"/>
+              <path d="M340.2 205.3L343.8 202.7"/>
+              <path d="M178.7 201.2L181.3 198.8"/>
+            </g>
+          </svg>
+        </div>
+
+        <div class="track-keys" role="group" aria-label="Select track">
+          <button type="button" class="track-key" data-track="0" aria-pressed="true" aria-label="Track A, blank">
+            <span class="track-letter">A</span>
+            <span class="tape-dot" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="track-key" data-track="1" aria-pressed="false" aria-label="Track B, blank">
+            <span class="track-letter">B</span>
+            <span class="tape-dot" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="track-key" data-track="2" aria-pressed="false" aria-label="Track C, blank">
+            <span class="track-letter">C</span>
+            <span class="tape-dot" aria-hidden="true"></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="screen" aria-label="Recorder display">
+        <div class="screen-top">
+          <div class="status">
+            <span class="status-led" aria-hidden="true"></span>
+            <span class="status-text" id="statusText">READY</span>
+          </div>
+          <div class="vu" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+        <div class="clock" aria-hidden="true">
+          <span class="clock-current" id="currentTime">0:00</span>
+          <span class="clock-total"><span class="clock-slash">/</span><span id="totalTime">0:00</span></span>
+        </div>
+      </section>
+
+      <div class="scrubber">
+        <label class="visually-hidden" for="seek">Playback position</label>
+        <input class="seek" id="seek" type="range" min="0" max="0" step="0.1" value="0" disabled aria-label="Playback position" aria-valuetext="0:00 of 0:00">
+      </div>
+
+      <section class="transport" aria-label="Transport controls">
+        <button type="button" class="key key-record" id="recordBtn" aria-label="Record on track A">
+          <svg class="btn-icon icon-rec" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="currentColor"/></svg>
+          <svg class="btn-icon icon-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg>
+          <span class="key-label" id="recordLabel">REC</span>
+        </button>
+        <button type="button" class="key key-play" id="playBtn" aria-label="Play track A" disabled>
+          <svg class="btn-icon icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 5.4v13.2a.8.8 0 0 0 1.22.68l10.2-6.6a.8.8 0 0 0 0-1.36L9.42 4.72A.8.8 0 0 0 8.2 5.4Z" fill="currentColor"/></svg>
+          <svg class="btn-icon icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.4" y="5" width="4.2" height="14" rx="1.5" fill="currentColor"/><rect x="13.4" y="5" width="4.2" height="14" rx="1.5" fill="currentColor"/></svg>
+          <span class="key-label" id="playLabel">PLAY</span>
+        </button>
+      </section>
+
+      <p class="hint" id="hint" role="status" aria-live="polite">Blank tape · tap REC to start</p>
+    </section>
+
+    <audio id="player" preload="auto" hidden></audio>
+  </main>
+
+  <noscript>
+    <p class="noscript">Tape Recorder needs JavaScript to record and play audio.</p>
+  </noscript>
+</body>
+</html>

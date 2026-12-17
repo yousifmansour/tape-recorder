@@ -1,0 +1,9 @@
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+
+# Local tooling (the app itself has no dependencies)
+node_modules/
+*.log
+.shots/
