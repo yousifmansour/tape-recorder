@@ -1,19 +1,21 @@
 /* Tape Recorder — offline service worker.
    Bump CACHE_VERSION whenever any shell file changes. */
 
-const CACHE_VERSION = "tape-recorder-v21";
+const CACHE_VERSION = "tape-recorder-v27";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
-  "./manifest.webmanifest?v=2",
-  "./icons/favicon.svg?v=2",
-  "./icons/favicon-32.png?v=2",
-  "./icons/icon-192.png?v=2",
-  "./icons/icon-512.png?v=2",
-  "./icons/icon-maskable-512.png?v=2",
-  "./icons/apple-touch-icon.png?v=2",
+  "./fonts/space-mono-700.woff2",
+  "./manifest.webmanifest?v=3",
+  "./icons/favicon.svg?v=3",
+  "./icons/favicon-32.png?v=3",
+  "./icons/icon.svg?v=3",
+  "./icons/icon-192.png?v=3",
+  "./icons/icon-512.png?v=3",
+  "./icons/icon-maskable-512.png?v=3",
+  "./icons/apple-touch-icon.png?v=3",
 ];
 
 self.addEventListener("install", (event) => {

@@ -1,12 +1,58 @@
 /* --------------------------------------------------------------------------
-   Tape Recorder - old-school funky green / blue / hot-pink cassette UI
+   Tape Recorder - black & white cassette UI
    Cassette graphics are the exact HTML + CSS from the CodePen "CaSSette Tape"
    by shawki29 (https://codepen.io/shawki29/pen/RwKmyNe), compiled from SCSS.
    -------------------------------------------------------------------------- */
 
+@font-face {
+  font-family: "Space Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/space-mono-700.woff2") format("woff2");
+}
+
 :root {
   --font-display: "Trebuchet MS", Tahoma, Verdana, sans-serif;
   --font-mono: "Courier New", Courier, monospace;
+  --font-title: "Space Mono", "Courier New", Courier, monospace;
+
+  /* Theme: Black & White, light (soft grayscale + red recording indicator) */
+  --page-bg: #f5f5f3;
+  --page-text: #2b2b29;
+  --shell-bg: #30302e;
+  --shell-edge: #6b6b67;
+  --shadow-color: #b5b5b0;
+  --screen-text: #f4f4f2;
+  --screen-text-soft: rgba(244, 244, 242, 0.72);
+  --screen-text-faint: rgba(244, 244, 242, 0.3);
+  --label-outer-a: #d9d9d5;
+  --label-outer-b: #a8a8a3;
+  --label-a: #ffffff;
+  --label-b: #f2f2ef;
+  --label-c: #e4e4e0;
+  --label-d: #d1d1cd;
+  --label-line: #686863;
+  --label-badge-text: #ffffff;
+  --spool: #5a5a56;
+  --tape-a: #8a8a85;
+  --tape-b: #3a3a37;
+  --tape-c: #575752;
+  --accent: #a6a6a1;
+  --accent-bright: #f2f2ef;
+  --accent-darkest: #1f1f1d;
+  --hole-core: #333330;
+  --hole-edge: #62625d;
+  --screw-core: #bdbdb8;
+  --screw-line: #777772;
+  --key-bg: #343431;
+  --key-text: #f4f4f2;
+  --key-active-text: #ffffff;
+  --record-color: #dc2626;
+  --paused-color: #a3a39e;
+  --control-border: rgba(43, 43, 41, 0.35);
+  --control-border-strong: #f4f4f2;
+  --track-dim: rgba(43, 43, 41, 0.55);
 }
 
 *,
@@ -34,7 +80,7 @@ p {
   font-size: 2rem;
   font-family: var(--font-display);
   text-transform: uppercase;
-  color: #efefef;
+  color: var(--page-text);
 }
 
 div {
@@ -53,8 +99,8 @@ div {
 }
 
 .casette-body {
-  background: blue;
-  box-shadow: 1px 1px 20px #666;
+  background: var(--shell-bg);
+  box-shadow: 1px 1px 20px var(--shadow-color);
   width: 460px;
   height: 270px;
   border-radius: 0;
@@ -67,9 +113,9 @@ div {
   width: 15px;
   background: radial-gradient(
     ellipse at center,
-    #c69bdd 56%,
-    #db36a4 57%,
-    #91005e 100%
+    var(--screw-core) 56%,
+    var(--accent-bright) 57%,
+    var(--accent-darkest) 100%
   );
   position: absolute;
 }
@@ -77,7 +123,7 @@ div {
 .screw::before {
   content: "";
   display: block;
-  background: red;
+  background: var(--screw-line);
   height: 2px;
   transform: translateY(7px) rotate(45deg);
 }
@@ -85,7 +131,7 @@ div {
 .screw::after {
   content: "";
   display: block;
-  background: linear-gradient(135deg, #cb60b3 0%, #ad1283 50%, #de47ac 100%);
+  background: linear-gradient(135deg, var(--tape-a) 0%, var(--tape-b) 50%, var(--tape-c) 100%);
   height: 2px;
   transform: translateY(4px) rotate(-45deg);
 }
@@ -113,8 +159,8 @@ div {
 }
 
 .label-section {
-  background: linear-gradient(135deg, #fb83fa 0%, #e93cec 100%);
-  border: 1px solid #b5bdc8;
+  background: linear-gradient(135deg, var(--label-outer-a) 0%, var(--label-outer-b) 100%);
+  border: 1px solid var(--shell-edge);
   border-radius: 0;
   border-left-width: 2px;
   border-bottom-width: 3px;
@@ -127,10 +173,10 @@ div {
   position: relative;
   background: linear-gradient(
     135deg,
-    #fcecfc 0%,
-    #fba6e1 37%,
-    #fd89d7 64%,
-    #ff7cd8 100%
+    var(--label-a) 0%,
+    var(--label-b) 37%,
+    var(--label-c) 64%,
+    var(--label-d) 100%
   );
   border-radius: 0;
   border-left-width: 2px;
@@ -147,8 +193,8 @@ div {
 
 .writing-area::before {
   content: "A";
-  background: linear-gradient(135deg, #cb60b3 0%, #ad1283 50%, #de47ac 100%);
-  color: #fff;
+  background: linear-gradient(135deg, var(--tape-a) 0%, var(--tape-b) 50%, var(--tape-c) 100%);
+  color: var(--label-badge-text);
   font-family: Arial, sans-serif;
   padding: 0.2em 0.4em;
   position: absolute;
@@ -158,7 +204,7 @@ div {
 
 /* Demo had a global `span` rule; scoped to the label lines so UI spans work. */
 .writing-area span {
-  background: #cb60b3;
+  background: var(--label-line);
   display: block;
   height: 1px;
   margin-bottom: 6px;
@@ -171,13 +217,13 @@ div {
   margin: 10px auto 0;
   width: 70%;
   height: 66px;
-  background: linear-gradient(135deg, #fb83fa 0%, #e93cec 100%);
+  background: linear-gradient(135deg, var(--label-outer-a) 0%, var(--label-outer-b) 100%);
   position: relative;
 }
 
 .spool,
 .spool-window {
-  background: #de47ac;
+  background: var(--spool);
 }
 
 .spool {
@@ -254,7 +300,7 @@ div {
 .tape {
   height: 120px;
   width: 120px;
-  background: linear-gradient(135deg, #cb60b3 0%, #ad1283 50%, #de47ac 100%);
+  background: linear-gradient(135deg, var(--tape-a) 0%, var(--tape-b) 50%, var(--tape-c) 100%);
   position: absolute;
   top: -30px;
 }
@@ -269,7 +315,7 @@ div {
 }
 
 .lower-section {
-  border: 1px solid #de47ac;
+  border: 1px solid var(--accent);
   display: block;
   height: 60px;
   width: 70%;
@@ -286,25 +332,25 @@ div {
   position: absolute;
   width: 0;
   height: 0;
-  border-bottom: 30px solid #de47ac;
+  border-bottom: 30px solid var(--accent);
   border-top: 29px solid transparent;
 }
 
 .lower-section::after {
   right: -13px;
-  border-left: 6px solid #de47ac;
+  border-left: 6px solid var(--accent);
   border-right: 6px solid transparent;
 }
 
 .lower-section::before {
   left: -13px;
-  border-right: 6px solid #de47ac;
+  border-right: 6px solid var(--accent);
   border-left: 6px solid transparent;
 }
 
 .hole {
   display: block;
-  background: radial-gradient(ellipse at center, #a80077 49%, #db36a4 100%);
+  background: radial-gradient(ellipse at center, var(--hole-core) 49%, var(--hole-edge) 100%);
   height: 1rem;
   width: 1rem;
   position: absolute;
@@ -336,14 +382,14 @@ div {
 
 html {
   min-height: 100%;
-  background: green;
+  background: var(--page-bg);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
-  background: green;
+  background: var(--page-bg);
   height: auto;
   min-height: 100vh;
   min-height: 100dvh;
@@ -354,7 +400,7 @@ body {
   align-items: center;
   padding: max(16px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
     max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
-  color: #efefef;
+  color: var(--page-text);
 }
 
 .visually-hidden {
@@ -376,6 +422,7 @@ body {
   margin-block: auto;
 }
 
+
 .recorder {
   width: 100%;
   display: flex;
@@ -385,7 +432,11 @@ body {
 
 .tagline {
   margin: 0;
+  font-family: var(--font-title);
+  font-size: clamp(1.35rem, 5.5vw, 1.6rem);
+  font-weight: 700;
   line-height: 1;
+  letter-spacing: 0.08em;
 }
 
 /* The demo cassette is 460x270; scale the whole frame down on narrow screens. */
@@ -425,13 +476,13 @@ body {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 16px;
-  border: 1px solid #b5bdc8;
+  border: 1px solid var(--shell-edge);
   border-left-width: 2px;
   border-bottom-width: 3px;
   border-radius: 0;
-  background: blue;
-  box-shadow: 1px 1px 20px #666;
-  color: #efefef;
+  background: var(--shell-bg);
+  box-shadow: 1px 1px 20px var(--shadow-color);
+  color: var(--screen-text);
   font-family: var(--font-display);
 }
 
@@ -457,29 +508,29 @@ body {
   width: 10px;
   height: 10px;
   border-radius: 0;
-  background: rgba(239, 239, 239, 0.3);
+  background: var(--screen-text-faint);
   transition: background-color 0.18s ease;
 }
 
 .recorder[data-state="playing"] .status-led {
-  background: #ff7cd8;
-  box-shadow: 0 0 8px #ff7cd8;
+  background: var(--accent-bright);
+  box-shadow: 0 0 8px var(--accent-bright);
 }
 
 .recorder[data-state="paused"] .status-led {
-  background: #c69bdd;
+  background: var(--paused-color);
 }
 
 .recorder[data-state="recording"] .status-led {
-  background: red;
-  box-shadow: 0 0 10px red;
+  background: var(--record-color);
+  box-shadow: 0 0 10px var(--record-color);
   animation: blink 1s steps(2, start) infinite;
 }
 
 .recorder[data-state="starting"] .status-led,
 .recorder[data-state="saving"] .status-led {
-  background: #ff7cd8;
-  box-shadow: 0 0 8px #ff7cd8;
+  background: var(--accent-bright);
+  box-shadow: 0 0 8px var(--accent-bright);
   animation: blink 0.8s steps(2, start) infinite;
 }
 
@@ -506,7 +557,7 @@ body {
 }
 
 .clock-total {
-  color: rgba(239, 239, 239, 0.7);
+  color: var(--screen-text-soft);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 700;
@@ -543,16 +594,22 @@ body {
   box-sizing: border-box;
   width: 100%;
   height: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--control-border);
   border-radius: 0;
   background:
     linear-gradient(
       to right,
       transparent 0 var(--progress),
-      rgba(0, 0, 0, 0.55) var(--progress) 100%
+      var(--track-dim) var(--progress) 100%
     ),
-    linear-gradient(135deg, #cb60b3 0%, #c146a1 50%, #a80077 51%, #db36a4 100%);
-  box-shadow: 1px 1px 8px #666;
+    linear-gradient(
+      135deg,
+      var(--tape-a) 0%,
+      var(--key-bg) 50%,
+      var(--hole-core) 51%,
+      var(--hole-edge) 100%
+    );
+  box-shadow: 1px 1px 8px var(--shadow-color);
 }
 
 .seek::-webkit-slider-thumb {
@@ -562,46 +619,52 @@ body {
   width: 20px;
   height: 20px;
   margin-top: -6px;
-  border: 1px solid #fff;
+  border: 1px solid var(--control-border-strong);
   border-radius: 0;
   background: radial-gradient(
     ellipse at center,
-    #efefef 0 28%,
-    #db36a4 55%,
-    #91005e 100%
+    var(--screen-text) 0 28%,
+    var(--hole-edge) 55%,
+    var(--accent-darkest) 100%
   );
-  box-shadow: 1px 1px 6px #333;
+  box-shadow: 1px 1px 6px var(--shadow-color);
 }
 
 .seek::-moz-range-track {
   box-sizing: border-box;
   width: 100%;
   height: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--control-border);
   border-radius: 0;
   background:
     linear-gradient(
       to right,
       transparent 0 var(--progress),
-      rgba(0, 0, 0, 0.55) var(--progress) 100%
+      var(--track-dim) var(--progress) 100%
     ),
-    linear-gradient(135deg, #cb60b3 0%, #c146a1 50%, #a80077 51%, #db36a4 100%);
-  box-shadow: 1px 1px 8px #666;
+    linear-gradient(
+      135deg,
+      var(--tape-a) 0%,
+      var(--key-bg) 50%,
+      var(--hole-core) 51%,
+      var(--hole-edge) 100%
+    );
+  box-shadow: 1px 1px 8px var(--shadow-color);
 }
 
 .seek::-moz-range-thumb {
   box-sizing: border-box;
   width: 20px;
   height: 20px;
-  border: 1px solid #fff;
+  border: 1px solid var(--control-border-strong);
   border-radius: 0;
   background: radial-gradient(
     ellipse at center,
-    #efefef 0 28%,
-    #db36a4 55%,
-    #91005e 100%
+    var(--screen-text) 0 28%,
+    var(--hole-edge) 55%,
+    var(--accent-darkest) 100%
   );
-  box-shadow: 1px 1px 6px #333;
+  box-shadow: 1px 1px 6px var(--shadow-color);
 }
 
 .seek:disabled {
@@ -630,10 +693,10 @@ body {
   min-height: 58px;
   margin: 0;
   padding: 12px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--control-border);
   border-radius: 0;
-  background: #c146a1;
-  color: pink;
+  background: var(--key-bg);
+  color: var(--key-text);
   font-family: var(--font-display);
   font-size: clamp(1.05rem, 4.6vw, 1.35rem);
   font-weight: 400;
@@ -652,8 +715,8 @@ body {
 }
 
 .key:active:not(:disabled) {
-  border: 1px solid rgba(255, 255, 255, 1);
-  color: #fff;
+  border: 1px solid var(--control-border-strong);
+  color: var(--key-active-text);
   transform: translateY(1px);
 }
 
@@ -663,7 +726,7 @@ body {
 
 .key:focus-visible,
 .seek:focus-visible {
-  outline: 2px solid #efefef;
+  outline: 2px solid var(--page-text);
   outline-offset: 3px;
 }
 
@@ -674,8 +737,8 @@ body {
 
 .recorder[data-state="playing"] .key-play:not(:disabled),
 .recorder[data-state="recording"] .key-record:not(:disabled) {
-  border: 1px solid rgba(255, 255, 255, 1);
-  color: #fff;
+  border: 1px solid var(--control-border-strong);
+  color: var(--key-active-text);
 }
 
 .btn-icon {
@@ -731,12 +794,12 @@ body {
 .noscript {
   margin: 1rem;
   padding: 1rem;
-  border: 1px solid #b5bdc8;
+  border: 1px solid var(--shell-edge);
   border-left-width: 2px;
   border-bottom-width: 3px;
   border-radius: 0;
-  background: blue;
-  color: #efefef;
+  background: var(--shell-bg);
+  color: var(--screen-text);
   font-family: var(--font-display);
   font-size: 1rem;
   text-align: center;
@@ -757,7 +820,7 @@ body {
   }
 
   .tagline {
-    font-size: 1.5rem;
+    font-size: 1.25rem;
   }
 
   .screen {
