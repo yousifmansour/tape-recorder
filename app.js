@@ -37,7 +37,6 @@
   const statusTextEl = document.getElementById("statusText");
   const currentTimeEl = document.getElementById("currentTime");
   const totalTimeEl = document.getElementById("totalTime");
-  const cassetteTitleEl = document.getElementById("cassetteTitle");
   const cassetteViewportEl = document.getElementById("cassetteViewport");
   const CASSETTE_WIDTH = 460;
 
@@ -135,15 +134,45 @@
         reject(error);
         return;
       }
+      let settled = false;
       request.onupgradeneeded = () => {
         const db = request.result;
         if (!db.objectStoreNames.contains(STORE_NAME)) {
           db.createObjectStore(STORE_NAME, { keyPath: "id" });
         }
       };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error || new Error("Couldn't open local database"));
-      request.onblocked = () => reject(new Error("Local database is blocked"));
+      request.onsuccess = () => {
+        const db = request.result;
+        if (settled) {
+          // The promise already rejected (e.g. blocked); don't leak this connection.
+          try {
+            db.close();
+          } catch (_error) {
+            // ignore
+          }
+          return;
+        }
+        settled = true;
+        db.onversionchange = () => {
+          try {
+            db.close();
+          } catch (_error) {
+            // ignore
+          }
+          if (dbPromise === opening) dbPromise = null;
+        };
+        resolve(db);
+      };
+      request.onerror = () => {
+        if (settled) return;
+        settled = true;
+        reject(request.error || new Error("Couldn't open local database"));
+      };
+      request.onblocked = () => {
+        if (settled) return;
+        settled = true;
+        reject(new Error("Local database is blocked"));
+      };
     });
     dbPromise = opening;
     opening.catch(() => {
@@ -303,6 +332,7 @@
         // Try the next legacy take.
       }
     }
+    clearLegacyStorage();
     return null;
   }
 
@@ -412,10 +442,6 @@
     const recording = mode === "recording";
 
     recorderEl.dataset.state = mode;
-    delete recorderEl.dataset.track;
-
-    // cassette
-    cassetteTitleEl.textContent = "Cassette";
 
     // display
     statusTextEl.textContent = statusLabel();
@@ -564,6 +590,17 @@
   }
 
   function handleAudioMetadata() {
+    // Reconcile the wall-clock duration estimate with the media's real
+    // duration when the browser reports a finite one. MediaRecorder blobs
+    // (notably WebM in Chrome) often report Infinity, so only trust finite
+    // values.
+    if (savedTrack && Number.isFinite(audio.duration) && audio.duration > 0) {
+      const actualMs = Math.round(audio.duration * 1000);
+      if (Math.abs(actualMs - savedTrack.durationMs) > 500) {
+        savedTrack.durationMs = clamp(actualMs, 1, MAX_DURATION_MS);
+        renderTime();
+      }
+    }
     if (pendingSeekSec > 0) applyAudioSeek(pendingSeekSec);
   }
 
@@ -611,12 +648,20 @@
       await audio.play();
     } catch (error) {
       if (token !== playRequestId) return; // paused, switched track or started recording
-      if (error && error.name === "AbortError") return;
 
       stopTicker();
+      try {
+        audio.pause();
+      } catch (_error) {
+        // ignore
+      }
       positionSec = startAt;
       pendingSeekSec = startAt;
       mode = "paused";
+      if (error && error.name === "AbortError") {
+        render();
+        return;
+      }
       setNotice("Couldn't start playback. Tap PLAY to try again.", "error", {
         lcd: "PLAY ERROR",
         duration: 5000,
@@ -891,7 +936,7 @@
       return;
     }
     session.recorder = recorder;
-    session.mime = recorder.mimeType || "audio/webm";
+    session.mime = recorder.mimeType || "";
 
     recorder.ondataavailable = (event) => {
       if (event.data && event.data.size > 0) session.chunks.push(event.data);
@@ -1012,7 +1057,11 @@
     activeSession = null;
 
     const elapsedMs = clamp(liveElapsedMs, 0, MAX_DURATION_MS);
-    const blob = new Blob(session.chunks, { type: session.mime });
+    const mime =
+      session.mime ||
+      (session.chunks[0] && session.chunks[0].type) ||
+      "audio/webm";
+    const blob = new Blob(session.chunks, { type: mime });
     session.chunks = [];
 
     if (elapsedMs < MIN_RECORDING_MS || blob.size === 0) {
@@ -1028,7 +1077,7 @@
       const createdAt = Date.now();
       const newTrack = {
         blob,
-        mime: session.mime,
+        mime,
         durationMs,
         createdAt,
         url: null,

@@ -5,25 +5,6 @@
    -------------------------------------------------------------------------- */
 
 :root {
-  --white: #efefef;
-  --black: linear-gradient(
-    135deg,
-    #fcecfc 0%,
-    #fba6e1 37%,
-    #fd89d7 64%,
-    #ff7cd8 100%
-  );
-  --pink: linear-gradient(
-    135deg,
-    #cb60b3 0%,
-    #c146a1 50%,
-    #a80077 51%,
-    #db36a4 100%
-  );
-  --med-pink: linear-gradient(135deg, #fb83fa 0%, #e93cec 100%);
-  --deep-pink: linear-gradient(135deg, #cb60b3 0%, #ad1283 50%, #de47ac 100%);
-  --dark-pink: radial-gradient(ellipse at center, #a80077 49%, #db36a4 100%);
-  --font-ui: Verdana, Geneva, Tahoma, sans-serif;
   --font-display: "Trebuchet MS", Tahoma, Verdana, sans-serif;
   --font-mono: "Courier New", Courier, monospace;
 }
@@ -48,12 +29,6 @@
 }
 
 /* Styling starts here */
-body {
-  background: green;
-  overflow: hidden;
-  height: 100vh;
-}
-
 p {
   text-align: center;
   font-size: 2rem;
@@ -75,37 +50,6 @@ div {
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-}
-
-.play-button {
-  background: transparent;
-  border: 0;
-  margin: 0;
-  padding: 0;
-}
-
-.play-button:after {
-  background: linear-gradient(
-    135deg,
-    #cb60b3 0%,
-    #c146a1 50%,
-    #a80077 51%,
-    #db36a4 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  color: pink;
-  content: "\25b6";
-  font-size: 2rem;
-  padding: 0 10px;
-}
-
-.play-button:active:after {
-  border: 1px solid rgba(255, 255, 255, 1);
-  color: #fff;
-}
-
-.play-button:focus {
-  outline: 0;
 }
 
 .casette-body {
@@ -205,7 +149,7 @@ div {
   content: "A";
   background: linear-gradient(135deg, #cb60b3 0%, #ad1283 50%, #de47ac 100%);
   color: #fff;
-  font-family: Arial, san-serif;
+  font-family: Arial, sans-serif;
   padding: 0.2em 0.4em;
   position: absolute;
   top: 15px;
@@ -247,10 +191,6 @@ div {
   top: 7px;
 }
 
-.spool.play {
-  animation: rotateplay 3s linear infinite;
-}
-
 .spool.right {
   right: 10px;
 }
@@ -264,7 +204,6 @@ div {
   background: rgba(255, 255, 255, 0.5);
   width: 6px;
   height: 6px;
-  display: block;
 }
 
 .spool li:nth-child(1) {
@@ -284,7 +223,7 @@ div {
 .spool li:nth-child(3) {
   position: absolute;
   right: 0;
-  transform: translateY(-50%) rotate (30deg);
+  transform: translateY(-50%) rotate(30deg);
 }
 
 .spool li:nth-child(4) {
@@ -404,6 +343,7 @@ html {
 
 body {
   margin: 0;
+  background: green;
   height: auto;
   min-height: 100vh;
   min-height: 100dvh;
