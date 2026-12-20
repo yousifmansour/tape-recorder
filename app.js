@@ -409,6 +409,9 @@
     }
     seekEl.style.setProperty("--progress", `${clamp(view.fillPercent, 0, 100).toFixed(2)}%`);
     seekEl.setAttribute("aria-valuetext", `${view.currentLabel} of ${view.totalLabel}`);
+
+    const tapeProgress = clamp(view.fillPercent / 100, 0, 1);
+    recorderEl.style.setProperty("--tape-progress", tapeProgress.toFixed(3));
   }
 
   function render() {

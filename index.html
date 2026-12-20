@@ -31,12 +31,23 @@
 
       <section class="deck" aria-label="Cassette deck">
         <span id="cassetteTitle" class="visually-hidden">Cassette</span>
-        <span id="tapeTitle" class="visually-hidden">TAPE</span>
         <div class="cassette" role="img" aria-labelledby="cassetteTitle">
-          <div class="reel-window" aria-hidden="true">
-            <span class="reel"></span>
-            <span class="reel"></span>
+          <div class="cassette-label" aria-hidden="true">
+            <span class="cassette-label-title" id="tapeTitle">TAPE</span>
+            <span class="cassette-label-rule"></span>
+            <span class="cassette-label-meta">C-10</span>
           </div>
+          <div class="reel-window" aria-hidden="true">
+            <span class="reel reel-left">
+              <span class="reel-pack"></span>
+              <span class="reel-hub"></span>
+            </span>
+            <span class="reel reel-right">
+              <span class="reel-pack"></span>
+              <span class="reel-hub"></span>
+            </span>
+          </div>
+          <div class="cassette-bridge" aria-hidden="true"></div>
         </div>
       </section>
 

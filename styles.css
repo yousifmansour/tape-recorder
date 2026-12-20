@@ -79,6 +79,7 @@ body {
    -------------------------------------------------------------------------- */
 
 .recorder {
+  --tape-progress: 0;
   width: 100%;
   padding: clamp(16px, 4.6vw, 24px);
   border: 1px solid var(--line);
@@ -117,64 +118,190 @@ body {
 }
 
 .cassette {
-  padding: 12px;
+  padding: 10px 11px 9px;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: var(--paper);
+  background: linear-gradient(180deg, #fbf6ec, var(--paper));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    0 10px 22px -18px rgba(52, 35, 21, 0.5);
+}
+
+.cassette-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 26px;
+  margin-bottom: 8px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.14em;
+}
+
+.cassette-label-title {
+  color: var(--ink);
+}
+
+.cassette-label-rule {
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--accent) 0 16px, var(--line) 16px 100%);
+}
+
+.cassette-label-meta {
+  color: var(--muted);
 }
 
 .reel-window {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-around;
-  height: 196px;
-  padding: 0 clamp(22px, 12%, 42px);
+  justify-content: space-between;
+  height: clamp(122px, 40vw, 168px);
+  padding: 0 clamp(24px, 12%, 44px);
   border-radius: 11px;
-  background: var(--screen);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 30%),
+    var(--screen);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    inset 0 8px 18px rgba(0, 0, 0, 0.28);
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 10px 22px rgba(0, 0, 0, 0.3),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  overflow: hidden;
+  transition: box-shadow 0.25s ease;
+}
+
+.reel-window::before {
+  content: "";
+  position: absolute;
+  right: 16%;
+  bottom: 14%;
+  left: 16%;
+  height: 1.5px;
+  border-radius: 2px;
+  background: rgba(247, 239, 227, 0.16);
+}
+
+.reel-window::after {
+  content: "";
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(
+    105deg,
+    transparent 42%,
+    rgba(247, 239, 227, 0.07) 50%,
+    transparent 58%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-55%);
+}
+
+.recorder[data-state="playing"] .reel-window::after,
+.recorder[data-state="recording"] .reel-window::after {
+  opacity: 1;
+  animation: window-sheen 4.5s ease-in-out infinite;
+}
+
+.recorder[data-state="recording"] .reel-window {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 10px 22px rgba(0, 0, 0, 0.3),
+    0 0 0 1px rgba(210, 74, 50, 0.32),
+    0 0 18px -4px rgba(210, 74, 50, 0.4);
+}
+
+@keyframes window-sheen {
+  0%,
+  55% {
+    transform: translateX(-55%);
+  }
+  85%,
+  100% {
+    transform: translateX(55%);
+  }
 }
 
 .reel {
   position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
-  width: 82px;
-  height: 82px;
-  border: 1.5px solid rgba(247, 239, 227, 0.45);
+  width: clamp(58px, 17vw, 78px);
+  aspect-ratio: 1;
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 50% 18%, rgba(247, 239, 227, 0.72) 0 3px, transparent 3.3px),
-    radial-gradient(circle at 77% 66%, rgba(247, 239, 227, 0.72) 0 3px, transparent 3.3px),
-    radial-gradient(circle at 23% 66%, rgba(247, 239, 227, 0.72) 0 3px, transparent 3.3px);
   animation: reel-spin 2.8s linear infinite;
   animation-play-state: paused;
 }
 
-.reel::before {
-  content: "";
-  width: 42px;
-  height: 42px;
-  border: 1.5px solid rgba(247, 239, 227, 0.32);
+.reel-pack {
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
+  background:
+    repeating-radial-gradient(
+      circle at 50% 50%,
+      rgba(247, 239, 227, 0.055) 0 1px,
+      transparent 1px 4px
+    ),
+    radial-gradient(circle at 50% 50%, #4b3526 0 55%, #3a281c 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(247, 239, 227, 0.14),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+  transition: transform 0.22s ease;
+}
+
+.reel-left .reel-pack {
+  transform: scale(calc(1 - 0.48 * var(--tape-progress)));
+}
+
+.reel-right .reel-pack {
+  transform: scale(calc(0.52 + 0.48 * var(--tape-progress)));
+}
+
+.reel-hub {
+  position: relative;
+  width: 46%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, var(--screen) 0 22%, transparent 23%),
+    repeating-conic-gradient(
+      from 0deg,
+      rgba(247, 239, 227, 0.88) 0 9deg,
+      rgba(247, 239, 227, 0.22) 9deg 60deg
+    );
+  box-shadow:
+    0 0 0 1.5px rgba(247, 239, 227, 0.5),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.15);
 }
 
 .reel::after {
   content: "";
   position: absolute;
-  top: 7px;
+  top: 3%;
   left: 50%;
+  z-index: 2;
   width: 2px;
-  height: 30px;
+  height: 17%;
   margin-left: -1px;
   border-radius: 2px;
   background: var(--accent);
+  box-shadow: 0 0 6px rgba(210, 74, 50, 0.35);
 }
 
 .recorder[data-state="playing"] .reel,
 .recorder[data-state="recording"] .reel {
   animation-play-state: running;
+  will-change: transform;
 }
 
 .recorder[data-state="recording"] .reel {
@@ -185,6 +312,18 @@ body {
   to {
     transform: rotate(360deg);
   }
+}
+
+.cassette-bridge {
+  width: 46%;
+  height: 12px;
+  margin: 8px auto 0;
+  background:
+    radial-gradient(circle at 28% 68%, rgba(247, 239, 227, 0.48) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 72% 68%, rgba(247, 239, 227, 0.48) 0 1.5px, transparent 2px),
+    var(--screen);
+  clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
+  opacity: 0.92;
 }
 
 /* --------------------------------------------------------------------------
@@ -560,23 +699,22 @@ body {
     margin-bottom: 10px;
   }
 
+  .cassette-label {
+    height: 22px;
+    margin-bottom: 6px;
+  }
+
   .reel-window {
-    height: 120px;
+    height: 104px;
   }
 
   .reel {
-    width: 56px;
-    height: 56px;
+    width: 52px;
   }
 
-  .reel::before {
-    width: 28px;
-    height: 28px;
-  }
-
-  .reel::after {
-    top: 5px;
-    height: 20px;
+  .cassette-bridge {
+    height: 10px;
+    margin-top: 6px;
   }
 
   .screen {
@@ -621,5 +759,9 @@ body {
   .recorder[data-state="starting"] .status-led,
   .recorder[data-state="saving"] .status-led {
     opacity: 1;
+  }
+
+  .reel-window::after {
+    display: none;
   }
 }
