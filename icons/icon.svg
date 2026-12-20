@@ -1,5 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="capsule">
+      <rect x="164" y="72" width="184" height="252" rx="92"/>
+    </clipPath>
+  </defs>
+
+  <!-- background -->
   <rect width="512" height="512" fill="#f2ece2"/>
-  <text x="256" y="256" font-size="340" text-anchor="middle" dominant-baseline="central"
-        font-family="'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif">🎙️</text>
+
+  <!-- stand -->
+  <rect x="242" y="372" width="28" height="62" fill="#2f6b82"/>
+  <rect x="170" y="418" width="172" height="30" rx="15" fill="#2f6b82"/>
+
+  <!-- yoke -->
+  <path d="M116 226v20c0 78 63 141 140 141s140-63 140-141v-20"
+        fill="none" stroke="#2f6b82" stroke-width="28" stroke-linecap="round"/>
+
+  <!-- mic body -->
+  <rect x="164" y="72" width="184" height="252" rx="92" fill="#8ccade"/>
+  <g clip-path="url(#capsule)">
+    <path d="M256 72h92v252h-92z" fill="#67acc3"/>
+    <path d="M164 72h46v252h-46z" fill="#a6dbe9" opacity=".55"/>
+    <g fill="none" stroke="#1c4354" stroke-width="13" stroke-linecap="round">
+      <path d="M194 124h124"/>
+      <path d="M184 164h144"/>
+      <path d="M184 204h144"/>
+      <path d="M184 244h144"/>
+      <path d="M194 284h124"/>
+    </g>
+  </g>
+  <rect x="164" y="72" width="184" height="252" rx="92" fill="none" stroke="#2f6b82" stroke-width="10"/>
 </svg>
