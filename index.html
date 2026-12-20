@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Record up 10 miuntes of audio with this simple Tape Recorder.</title>
   <meta name="description" content="Record up 10 miuntes of audio with this simple Tape Recorder.">
-  <meta name="theme-color" content="#f5f5f3">
+  <meta name="theme-color" content="#fff5ee">
   <meta name="color-scheme" content="light">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,99 +20,40 @@
   <link rel="icon" href="./icons/favicon-32.png?v=3" type="image/png" sizes="32x32">
   <link rel="icon" href="./icons/icon-192.png?v=3" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=3" sizes="180x180">
-  <link rel="preload" href="./fonts/space-mono-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./styles.css">
   <script src="./app.js" defer></script>
 </head>
 <body>
   <main class="stage">
     <section class="recorder" id="recorder" data-state="idle" aria-label="Tape recorder">
-      <p class="tagline">Tape Recorder</p>
+      <h1>Tape Recorder</h1>
 
-      <div class="cassette-viewport" id="cassetteViewport">
-        <span id="cassetteTitle" class="visually-hidden">Cassette</span>
-        <div class="cassette-frame">
-          <div class="container">
-            <div class="casette-body" role="img" aria-labelledby="cassetteTitle">
-              <div class="circle screw top left"></div>
-              <div class="circle screw top right"></div>
-              <div class="circle screw bottom left"></div>
-              <div class="circle screw bottom middle"></div>
-              <div class="circle screw bottom right"></div>
-              <div class="circle label-section">
-                <div class="label">
-                  <div class="writing-area">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                  </div>
-                  <div class="spool-area">
-                    <ul class="spool left circle">
-                      <li></li>
-                      <li></li>
-                      <li></li>
-                      <li></li>
-                      <li></li>
-                    </ul>
-                    <div class="spool-window">
-                      <div class="circle tape left"></div>
-                      <div class="circle tape right"></div>
-                    </div>
-                    <ul id="spoolone" class="spool right circle">
-                      <li></li>
-                      <li></li>
-                      <li></li>
-                      <li></li>
-                      <li></li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
-              <div class="lower-section">
-                <div class="circle hole one"></div>
-                <div class="circle hole two"></div>
-                <div class="circle hole three"></div>
-                <div class="circle hole four"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <p class="status" id="statusText" role="status" aria-live="polite">READY</p>
 
-      <section class="screen" aria-label="Recorder display">
-        <div class="status">
-          <span class="status-led" aria-hidden="true"></span>
-          <span class="status-text" id="statusText" role="status" aria-live="polite">READY</span>
-        </div>
-        <div class="clock">
-          <span class="clock-current" id="currentTime">0:00</span>
-          <span class="clock-total"><span class="clock-slash" aria-hidden="true">/</span><span id="totalTime">0:00</span></span>
-        </div>
-      </section>
+      <p class="clock">
+        <span id="currentTime">0:00</span> / <span id="totalTime">0:00</span>
+      </p>
 
-      <div class="scrubber">
+      <p class="scrubber">
         <label class="visually-hidden" for="seek">Playback position</label>
         <input class="seek" id="seek" type="range" min="0" max="0" step="0.1" value="0" disabled aria-valuetext="0:00 of 0:00">
-      </div>
+      </p>
 
-      <section class="transport" aria-label="Transport controls">
-        <button type="button" class="key key-record" id="recordBtn" aria-label="Record">
-          <span class="btn-icon" aria-hidden="true"></span>
-          <span class="key-label" id="recordLabel">REC</span>
+      <p class="transport">
+        <button type="button" id="recordBtn" aria-label="Record">
+          <span id="recordLabel">REC</span>
         </button>
-        <button type="button" class="key key-play" id="playBtn" aria-label="Play" disabled>
-          <span class="btn-icon" aria-hidden="true"></span>
-          <span class="key-label" id="playLabel">PLAY</span>
+        <button type="button" id="playBtn" aria-label="Play" disabled>
+          <span id="playLabel">PLAY</span>
         </button>
-      </section>
+      </p>
     </section>
 
     <audio id="player" preload="auto" hidden></audio>
   </main>
 
   <noscript>
-    <p class="noscript">Tape Recorder needs JavaScript to record and play audio.</p>
+    <p>Tape Recorder needs JavaScript to record and play audio.</p>
   </noscript>
 </body>
 </html>

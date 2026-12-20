@@ -1,13 +1,12 @@
 /* Tape Recorder — offline service worker.
    Bump CACHE_VERSION whenever any shell file changes. */
 
-const CACHE_VERSION = "tape-recorder-v27";
+const CACHE_VERSION = "tape-recorder-v28";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
-  "./fonts/space-mono-700.woff2",
   "./manifest.webmanifest?v=3",
   "./icons/favicon.svg?v=3",
   "./icons/favicon-32.png?v=3",

@@ -37,8 +37,6 @@
   const statusTextEl = document.getElementById("statusText");
   const currentTimeEl = document.getElementById("currentTime");
   const totalTimeEl = document.getElementById("totalTime");
-  const cassetteViewportEl = document.getElementById("cassetteViewport");
-  const CASSETTE_WIDTH = 460;
 
   // -------------------------------------------------------------------------
   // State
@@ -75,16 +73,6 @@
 
   function clamp(value, min, max) {
     return Math.min(Math.max(value, min), max);
-  }
-
-  // The cassette uses the CodePen's fixed 460x270 artwork; scale it down
-  // proportionally when the viewport is narrower than that.
-  function fitCassette() {
-    if (!cassetteViewportEl) return;
-    const width = cassetteViewportEl.clientWidth;
-    if (!width) return;
-    const scale = Math.min(1, width / CASSETTE_WIDTH);
-    cassetteViewportEl.style.setProperty("--cassette-scale", scale.toFixed(4));
   }
 
   function formatTime(seconds) {
@@ -429,11 +417,7 @@
       if (seekEl.max !== String(view.max)) seekEl.max = String(view.max);
       if (seekEl.value !== String(view.valueSec)) seekEl.value = String(view.valueSec);
     }
-    seekEl.style.setProperty("--progress", `${clamp(view.fillPercent, 0, 100).toFixed(2)}%`);
     seekEl.setAttribute("aria-valuetext", `${view.currentLabel} of ${view.totalLabel}`);
-
-    const tapeProgress = clamp(view.fillPercent / 100, 0, 1);
-    recorderEl.style.setProperty("--tape-progress", tapeProgress.toFixed(3));
   }
 
   function render() {
@@ -1153,7 +1137,6 @@
     seekEl.addEventListener("blur", commitSeek);
     window.addEventListener("pointerup", commitSeek);
     window.addEventListener("pointercancel", commitSeek);
-    window.addEventListener("resize", fitCassette);
 
     audio.addEventListener("ended", handleAudioEnded);
     audio.addEventListener("error", handleAudioError);
@@ -1212,7 +1195,6 @@
 
   async function init() {
     bindEvents();
-    fitCassette();
     setAudioSource(null);
     render();
     registerServiceWorker();
