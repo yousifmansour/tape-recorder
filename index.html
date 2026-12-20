@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Tape Recorder</title>
   <meta name="description" content="A simple single-track, ten-minute tape recorder for practice. Record and play back - everything stays on your device.">
-  <meta name="theme-color" content="#f2ece2">
+  <meta name="theme-color" content="#008000">
   <meta name="color-scheme" content="light">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -25,31 +25,58 @@
 <body>
   <main class="stage">
     <section class="recorder" id="recorder" data-state="idle" aria-label="Tape recorder">
-      <header class="topbar">
-        <h1 class="brand-name">Tape Recorder</h1>
-      </header>
+      <p class="tagline">Tape Recorder</p>
 
-      <section class="deck" aria-label="Cassette deck">
+      <div class="cassette-viewport" id="cassetteViewport">
         <span id="cassetteTitle" class="visually-hidden">Cassette</span>
-        <div class="cassette" role="img" aria-labelledby="cassetteTitle">
-          <div class="cassette-label" aria-hidden="true">
-            <span class="cassette-label-title" id="tapeTitle">TAPE</span>
-            <span class="cassette-label-rule"></span>
-            <span class="cassette-label-meta">C-10</span>
+        <div class="cassette-frame">
+          <div class="container">
+            <div class="casette-body" role="img" aria-labelledby="cassetteTitle">
+              <div class="circle screw top left"></div>
+              <div class="circle screw top right"></div>
+              <div class="circle screw bottom left"></div>
+              <div class="circle screw bottom middle"></div>
+              <div class="circle screw bottom right"></div>
+              <div class="circle label-section">
+                <div class="label">
+                  <div class="writing-area">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                  </div>
+                  <div class="spool-area">
+                    <ul class="spool left circle">
+                      <li></li>
+                      <li></li>
+                      <li></li>
+                      <li></li>
+                      <li></li>
+                    </ul>
+                    <div class="spool-window">
+                      <div class="circle tape left"></div>
+                      <div class="circle tape right"></div>
+                    </div>
+                    <ul id="spoolone" class="spool right circle">
+                      <li></li>
+                      <li></li>
+                      <li></li>
+                      <li></li>
+                      <li></li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+              <div class="lower-section">
+                <div class="circle hole one"></div>
+                <div class="circle hole two"></div>
+                <div class="circle hole three"></div>
+                <div class="circle hole four"></div>
+              </div>
+            </div>
           </div>
-          <div class="reel-window" aria-hidden="true">
-            <span class="reel reel-left">
-              <span class="reel-pack"></span>
-              <span class="reel-hub"></span>
-            </span>
-            <span class="reel reel-right">
-              <span class="reel-pack"></span>
-              <span class="reel-hub"></span>
-            </span>
-          </div>
-          <div class="cassette-bridge" aria-hidden="true"></div>
         </div>
-      </section>
+      </div>
 
       <section class="screen" aria-label="Recorder display">
         <div class="status">
@@ -77,8 +104,6 @@
           <span class="key-label" id="playLabel">PLAY</span>
         </button>
       </section>
-
-      <p class="hint" id="hint" role="status" aria-live="polite">Tap REC to start</p>
     </section>
 
     <audio id="player" preload="auto" hidden></audio>

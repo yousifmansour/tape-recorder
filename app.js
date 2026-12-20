@@ -37,9 +37,9 @@
   const statusTextEl = document.getElementById("statusText");
   const currentTimeEl = document.getElementById("currentTime");
   const totalTimeEl = document.getElementById("totalTime");
-  const hintEl = document.getElementById("hint");
-  const tapeTitleEl = document.getElementById("tapeTitle");
   const cassetteTitleEl = document.getElementById("cassetteTitle");
+  const cassetteViewportEl = document.getElementById("cassetteViewport");
+  const CASSETTE_WIDTH = 460;
 
   // -------------------------------------------------------------------------
   // State
@@ -60,8 +60,8 @@
   let rafId = null;
 
   /**
-   * A transient message shown in the hint line. When `lcd` is set it also
-   * replaces the status word on the screen until the message clears.
+   * A transient message. When `lcd` is set it replaces the status word on
+   * the screen until the message clears.
    * @type {null | { text: string, tone: 'info' | 'success' | 'error', lcd: string | null }}
    */
   let notice = null;
@@ -76,6 +76,16 @@
 
   function clamp(value, min, max) {
     return Math.min(Math.max(value, min), max);
+  }
+
+  // The cassette uses the CodePen's fixed 460x270 artwork; scale it down
+  // proportionally when the viewport is narrower than that.
+  function fitCassette() {
+    if (!cassetteViewportEl) return;
+    const width = cassetteViewportEl.clientWidth;
+    if (!width) return;
+    const scale = Math.min(1, width / CASSETTE_WIDTH);
+    cassetteViewportEl.style.setProperty("--cassette-scale", scale.toFixed(4));
   }
 
   function formatTime(seconds) {
@@ -303,7 +313,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // Notices and hints
+  // Notices
   // -------------------------------------------------------------------------
 
   function clearNotice() {
@@ -329,24 +339,6 @@
       }, duration);
     }
     render();
-  }
-
-  function defaultHint() {
-    const track = currentTrack();
-    switch (mode) {
-      case "starting":
-        return "Allow mic access";
-      case "recording":
-        return "Tap STOP to finish";
-      case "saving":
-        return "Saving...";
-      case "playing":
-        return "Tap PLAY to pause";
-      case "paused":
-        return "Tap PLAY to resume";
-      default:
-        return track ? "Tap PLAY to listen" : "Tap REC to start";
-    }
   }
 
   function statusLabel() {
@@ -423,7 +415,6 @@
     delete recorderEl.dataset.track;
 
     // cassette
-    tapeTitleEl.textContent = "TAPE";
     cassetteTitleEl.textContent = "Cassette";
 
     // display
@@ -452,14 +443,6 @@
       "aria-label",
       mode === "playing" ? "Pause" : mode === "paused" ? "Resume" : "Play"
     );
-
-    // hint line
-    hintEl.textContent = notice ? notice.text : defaultHint();
-    if (notice && (notice.tone === "error" || notice.tone === "success")) {
-      hintEl.dataset.tone = notice.tone;
-    } else {
-      delete hintEl.dataset.tone;
-    }
 
     document.title = recording ? "* Recording - Tape Recorder" : "Tape Recorder";
 
@@ -1078,8 +1061,7 @@
 
       audio.src = newTrack.url;
       audio.load();
-
-      setNotice("Saved on this device.", "success", { duration: 2600 });
+      render();
     } catch (error) {
       if (newUrl) URL.revokeObjectURL(newUrl);
       const quota = isQuotaError(error);
@@ -1122,6 +1104,7 @@
     seekEl.addEventListener("blur", commitSeek);
     window.addEventListener("pointerup", commitSeek);
     window.addEventListener("pointercancel", commitSeek);
+    window.addEventListener("resize", fitCassette);
 
     audio.addEventListener("ended", handleAudioEnded);
     audio.addEventListener("error", handleAudioError);
@@ -1180,6 +1163,7 @@
 
   async function init() {
     bindEvents();
+    fitCassette();
     setAudioSource(null);
     render();
     registerServiceWorker();
