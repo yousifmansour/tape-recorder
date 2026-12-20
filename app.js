@@ -1,16 +1,14 @@
 /* --------------------------------------------------------------------------
    Tape Recorder
-   Three tracks. Ten minutes each. Stored in localStorage, never uploaded.
+   One track. Ten minutes. Stored in IndexedDB on this device, never uploaded.
    -------------------------------------------------------------------------- */
 (() => {
   "use strict";
 
-  const TRACK_COUNT = 3;
-  const TRACK_NAMES = ["A", "B", "C"];
   const MAX_DURATION_MS = 10 * 60 * 1000;
   const MAX_DURATION_SEC = MAX_DURATION_MS / 1000;
   const MIN_RECORDING_MS = 500;
-  const AUDIO_BITS_PER_SECOND = 16000; // keeps three full 10-minute tapes inside a 5 MB localStorage
+  const AUDIO_BITS_PER_SECOND = 256000; // 10 minutes is roughly 19.2 MB in IndexedDB
   const MIME_CANDIDATES = [
     "audio/webm;codecs=opus",
     "audio/ogg;codecs=opus",
@@ -19,13 +17,11 @@
     "audio/webm",
   ];
 
-  const STORAGE_PREFIX = "tapeRecorder.v1";
-  const STORAGE_SELECTED_KEY = `${STORAGE_PREFIX}.selected`;
-  const storageTrackKey = (index) => `${STORAGE_PREFIX}.track.${index}`;
-
-  // Cassette reel geometry, in SVG user units.
-  const REEL_INNER_RADIUS = 10.5;
-  const REEL_OUTER_RADIUS = 25;
+  const DB_NAME = "tapeRecorder";
+  const DB_VERSION = 1;
+  const STORE_NAME = "recordings";
+  const TRACK_ID = "track";
+  const LEGACY_STORAGE_PREFIX = "tapeRecorder.v1";
 
   // -------------------------------------------------------------------------
   // Element references
@@ -33,7 +29,6 @@
 
   const recorderEl = document.getElementById("recorder");
   const audio = document.getElementById("player");
-  const trackButtons = Array.from(document.querySelectorAll(".track-key"));
   const seekEl = document.getElementById("seek");
   const recordBtn = document.getElementById("recordBtn");
   const playBtn = document.getElementById("playBtn");
@@ -45,19 +40,16 @@
   const hintEl = document.getElementById("hint");
   const tapeTitleEl = document.getElementById("tapeTitle");
   const cassetteTitleEl = document.getElementById("cassetteTitle");
-  const tapeLeftEl = document.getElementById("tapeLeft");
-  const tapeRightEl = document.getElementById("tapeRight");
 
   // -------------------------------------------------------------------------
   // State
   // -------------------------------------------------------------------------
 
-  /** @type {Array<null | { blob: Blob, mime: string, durationMs: number, createdAt: number, url: string }>} */
-  const tracks = [null, null, null];
+  /** @type {null | { blob: Blob, mime: string, durationMs: number, createdAt: number, url: string }} */
+  let savedTrack = null;
 
   /** 'idle' | 'playing' | 'paused' | 'starting' | 'recording' | 'saving' */
   let mode = "idle";
-  let selected = 0;
   let positionSec = 0;
   let pendingSeekSec = 0;
   let liveElapsedMs = 0;
@@ -75,6 +67,8 @@
   let notice = null;
   let noticeTimer = null;
   let storageAvailable = true;
+  let storageReady = false;
+  let dbPromise = null;
 
   // -------------------------------------------------------------------------
   // Small helpers
@@ -92,12 +86,11 @@
   }
 
   function currentTrack() {
-    return tracks[selected] || null;
+    return savedTrack;
   }
 
-  function trackDurationSec(index) {
-    const track = tracks[index];
-    return track ? track.durationMs / 1000 : 0;
+  function trackDurationSec() {
+    return savedTrack ? savedTrack.durationMs / 1000 : 0;
   }
 
   function isBusyMode() {
@@ -118,48 +111,114 @@
   // Storage
   // -------------------------------------------------------------------------
 
-  function probeStorage() {
-    try {
-      const key = `${STORAGE_PREFIX}.probe`;
-      localStorage.setItem(key, "1");
-      localStorage.removeItem(key);
-      return true;
-    } catch (_error) {
-      return false;
-    }
-  }
-
-  function readStorage(key) {
-    try {
-      return localStorage.getItem(key);
-    } catch (_error) {
-      return null;
-    }
-  }
-
-  function saveSelected() {
-    try {
-      localStorage.setItem(STORAGE_SELECTED_KEY, String(selected));
-    } catch (_error) {
-      // Selection is a convenience; failing to save it is harmless.
-    }
-  }
-
-  function blobToBase64(blob) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = () => reject(reader.error || new Error("Could not read recording"));
-      reader.onload = () => {
-        const result = typeof reader.result === "string" ? reader.result : "";
-        const comma = result.indexOf(",");
-        if (comma < 0) {
-          reject(new Error("Unexpected recording data"));
-          return;
+  function openDatabase() {
+    if (dbPromise) return dbPromise;
+    const opening = new Promise((resolve, reject) => {
+      if (typeof indexedDB === "undefined") {
+        reject(new Error("IndexedDB is unavailable"));
+        return;
+      }
+      let request;
+      try {
+        request = indexedDB.open(DB_NAME, DB_VERSION);
+      } catch (error) {
+        reject(error);
+        return;
+      }
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME, { keyPath: "id" });
         }
-        resolve(result.slice(comma + 1));
       };
-      reader.readAsDataURL(blob);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Couldn't open local database"));
+      request.onblocked = () => reject(new Error("Local database is blocked"));
     });
+    dbPromise = opening;
+    opening.catch(() => {
+      if (dbPromise === opening) dbPromise = null;
+    });
+    return opening;
+  }
+
+  function runTransaction(mode, operation) {
+    return openDatabase().then(
+      (db) =>
+        new Promise((resolve, reject) => {
+          let result;
+          let failure = null;
+          let transaction;
+          try {
+            transaction = db.transaction(STORE_NAME, mode);
+          } catch (error) {
+            reject(error);
+            return;
+          }
+          transaction.oncomplete = () => resolve(result);
+          transaction.onerror = () =>
+            reject(failure || transaction.error || new Error("Local database error"));
+          transaction.onabort = () =>
+            reject(failure || transaction.error || new Error("Local database was interrupted"));
+          try {
+            const request = operation(transaction.objectStore(STORE_NAME));
+            request.onsuccess = () => {
+              result = request.result;
+            };
+            request.onerror = () => {
+              failure = request.error;
+              // The transaction abort handler reports the failure.
+            };
+          } catch (error) {
+            try {
+              transaction.abort();
+            } catch (_abortError) {
+              // ignore
+            }
+            reject(error);
+          }
+        })
+    );
+  }
+
+  function parseStoredTrack(stored) {
+    if (!stored || typeof stored !== "object") return null;
+    const blob = stored.blob;
+    if (!(blob instanceof Blob) || blob.size === 0) return null;
+
+    const mime =
+      typeof stored.mime === "string" && stored.mime.startsWith("audio/")
+        ? stored.mime
+        : blob.type;
+    if (!mime || !mime.startsWith("audio/")) return null;
+
+    const duration = Number(stored.durationMs);
+    if (!Number.isFinite(duration) || duration <= 0) return null;
+
+    return {
+      blob,
+      mime,
+      durationMs: clamp(Math.round(duration), 1, MAX_DURATION_MS),
+      createdAt: Number(stored.createdAt) || 0,
+      url: URL.createObjectURL(blob),
+    };
+  }
+
+  async function readStoredTrack() {
+    const stored = await runTransaction("readonly", (store) => store.get(TRACK_ID));
+    return parseStoredTrack(stored);
+  }
+
+  async function writeStoredTrack(track) {
+    await runTransaction("readwrite", (store) =>
+      store.put({
+        id: TRACK_ID,
+        blob: track.blob,
+        mime: track.mime,
+        durationMs: track.durationMs,
+        createdAt: track.createdAt,
+      })
+    );
   }
 
   function base64ToBlob(base64, mime) {
@@ -171,60 +230,76 @@
     return new Blob([bytes], { type: mime });
   }
 
-  function parseStoredTrack(raw) {
-    if (typeof raw !== "string" || raw.length === 0) return null;
+  function clearLegacyStorage() {
     try {
-      const stored = JSON.parse(raw);
-      if (!stored || typeof stored !== "object") return null;
-      if (typeof stored.data !== "string" || stored.data.length === 0) return null;
-      if (typeof stored.mime !== "string" || !stored.mime.startsWith("audio/")) return null;
-
-      const duration = Number(stored.durationMs);
-      if (!Number.isFinite(duration) || duration <= 0) return null;
-
-      const blob = base64ToBlob(stored.data, stored.mime);
-      if (!blob.size) return null;
-
-      const durationMs = clamp(Math.round(duration), 1, MAX_DURATION_MS);
-      return {
-        blob,
-        mime: stored.mime,
-        durationMs,
-        createdAt: Number(stored.createdAt) || 0,
-        url: URL.createObjectURL(blob),
-      };
+      localStorage.removeItem(`${LEGACY_STORAGE_PREFIX}.selected`);
+      for (let i = 0; i < 3; i += 1) {
+        localStorage.removeItem(`${LEGACY_STORAGE_PREFIX}.track.${i}`);
+      }
     } catch (_error) {
-      return null;
+      // ignore
     }
   }
 
-  function loadStoredTracks() {
-    for (let i = 0; i < TRACK_COUNT; i += 1) {
-      const key = storageTrackKey(i);
-      const raw = readStorage(key);
-      if (raw === null) continue;
+  // Move the first usable take from the old localStorage layout into IndexedDB.
+  async function migrateLegacyTracks() {
+    if (typeof localStorage === "undefined") return null;
 
-      const track = parseStoredTrack(raw);
-      if (track) {
-        tracks[i] = track;
-      } else {
-        // A corrupt entry only wastes space; drop it so recording can continue.
-        try {
-          localStorage.removeItem(key);
-        } catch (_error) {
-          // ignore
-        }
+    let selectedIndex = 0;
+    try {
+      const savedSelected = Number(localStorage.getItem(`${LEGACY_STORAGE_PREFIX}.selected`));
+      if (Number.isInteger(savedSelected) && savedSelected >= 0 && savedSelected < 3) {
+        selectedIndex = savedSelected;
+      }
+    } catch (_error) {
+      // ignore
+    }
+
+    const order = [selectedIndex, 0, 1, 2].filter(
+      (value, index, list) => list.indexOf(value) === index
+    );
+
+    for (const index of order) {
+      let raw = null;
+      try {
+        raw = localStorage.getItem(`${LEGACY_STORAGE_PREFIX}.track.${index}`);
+      } catch (_error) {
+        return null;
+      }
+      if (!raw) continue;
+
+      try {
+        const stored = JSON.parse(raw);
+        if (!stored || typeof stored !== "object") continue;
+        if (typeof stored.data !== "string" || stored.data.length === 0) continue;
+        if (typeof stored.mime !== "string" || !stored.mime.startsWith("audio/")) continue;
+
+        const duration = Number(stored.durationMs);
+        if (!Number.isFinite(duration) || duration <= 0) continue;
+
+        const blob = base64ToBlob(stored.data, stored.mime);
+        if (!blob.size) continue;
+
+        const track = {
+          blob,
+          mime: stored.mime,
+          durationMs: clamp(Math.round(duration), 1, MAX_DURATION_MS),
+          createdAt: Number(stored.createdAt) || 0,
+        };
+        await writeStoredTrack(track);
+        clearLegacyStorage();
+        return { ...track, url: URL.createObjectURL(blob) };
+      } catch (_error) {
+        // Try the next legacy take.
       }
     }
+    return null;
+  }
 
-    const savedSelected = readStorage(STORAGE_SELECTED_KEY);
-    const parsedSelected = savedSelected === null ? NaN : Number(savedSelected);
-    if (Number.isInteger(parsedSelected) && parsedSelected >= 0 && parsedSelected < TRACK_COUNT) {
-      selected = parsedSelected;
-    } else {
-      const firstRecorded = tracks.findIndex(Boolean);
-      selected = firstRecorded >= 0 ? firstRecorded : 0;
-    }
+  async function loadStoredTrack() {
+    const track = await readStoredTrack();
+    if (track) return track;
+    return migrateLegacyTracks();
   }
 
   // -------------------------------------------------------------------------
@@ -257,23 +332,20 @@
   }
 
   function defaultHint() {
-    const letter = TRACK_NAMES[selected];
     const track = currentTrack();
     switch (mode) {
       case "starting":
-        return "Allow microphone access to start";
+        return "Allow mic access";
       case "recording":
-        return `Track ${letter} · tap STOP to finish`;
+        return "Tap STOP to finish";
       case "saving":
-        return "Saving to this device…";
+        return "Saving...";
       case "playing":
-        return `Track ${letter} · tap PLAY to pause`;
+        return "Tap PLAY to pause";
       case "paused":
-        return "Paused · tap PLAY to resume";
+        return "Tap PLAY to resume";
       default:
-        return track
-          ? `Track ${letter} · tap PLAY to listen`
-          : "Blank tape · tap REC to start";
+        return track ? "Tap PLAY to listen" : "Tap REC to start";
     }
   }
 
@@ -309,7 +381,6 @@
         valueSec: elapsedMs / 1000,
         disabled: true,
         fillPercent: (elapsedMs / MAX_DURATION_MS) * 100,
-        tapeProgress: elapsedMs / MAX_DURATION_MS,
       };
     }
 
@@ -323,16 +394,7 @@
       valueSec: pos,
       disabled: !track || mode === "starting",
       fillPercent: durationSec > 0 ? (pos / durationSec) * 100 : 0,
-      tapeProgress: pos / MAX_DURATION_SEC,
     };
-  }
-
-  function updateReels(progress) {
-    const p = clamp(progress, 0, 1);
-    const left = REEL_OUTER_RADIUS - (REEL_OUTER_RADIUS - REEL_INNER_RADIUS) * p;
-    const right = REEL_INNER_RADIUS + (REEL_OUTER_RADIUS - REEL_INNER_RADIUS) * p;
-    tapeLeftEl.setAttribute("r", left.toFixed(2));
-    tapeRightEl.setAttribute("r", right.toFixed(2));
   }
 
   function renderTime() {
@@ -347,35 +409,19 @@
     }
     seekEl.style.setProperty("--progress", `${clamp(view.fillPercent, 0, 100).toFixed(2)}%`);
     seekEl.setAttribute("aria-valuetext", `${view.currentLabel} of ${view.totalLabel}`);
-
-    updateReels(view.tapeProgress);
   }
 
   function render() {
     const track = currentTrack();
-    const letter = TRACK_NAMES[selected];
     const busy = isBusyMode();
     const recording = mode === "recording";
 
     recorderEl.dataset.state = mode;
-    recorderEl.dataset.track = letter;
+    delete recorderEl.dataset.track;
 
     // cassette
-    tapeTitleEl.textContent = `TRACK ${letter}`;
-    cassetteTitleEl.textContent = `Cassette for track ${letter}`;
-
-    // track selector keys
-    for (let i = 0; i < trackButtons.length; i += 1) {
-      const button = trackButtons[i];
-      const hasRecording = Boolean(tracks[i]);
-      button.setAttribute("aria-pressed", String(i === selected));
-      button.setAttribute(
-        "aria-label",
-        `Track ${TRACK_NAMES[i]}, ${hasRecording ? "recorded" : "blank"}`
-      );
-      button.classList.toggle("has-recording", hasRecording);
-      button.disabled = busy;
-    }
+    tapeTitleEl.textContent = "TAPE";
+    cassetteTitleEl.textContent = "Cassette";
 
     // display
     statusTextEl.textContent = statusLabel();
@@ -387,25 +433,21 @@
     if (!scrubbing) seekEl.value = String(view.valueSec);
 
     // record key
-    recordBtn.disabled = mode === "starting" || mode === "saving";
+    recordBtn.disabled = !storageReady || !storageAvailable || mode === "starting" || mode === "saving";
     recordLabel.textContent = recording ? "STOP" : "REC";
     recordBtn.setAttribute(
       "aria-label",
       recording
-        ? `Stop recording on track ${letter}`
-        : `Record on track ${letter}${track ? ", replacing its current recording" : ""}`
+        ? "Stop recording"
+        : `Record${track ? ", replacing the current recording" : ""}`
     );
 
     // play key
-    playBtn.disabled = busy || recording || !track;
+    playBtn.disabled = !storageReady || !storageAvailable || busy || recording || !track;
     playLabel.textContent = mode === "playing" ? "PAUSE" : "PLAY";
     playBtn.setAttribute(
       "aria-label",
-      mode === "playing"
-        ? `Pause track ${letter}`
-        : mode === "paused"
-          ? `Resume track ${letter}`
-          : `Play track ${letter}`
+      mode === "playing" ? "Pause" : mode === "paused" ? "Resume" : "Play"
     );
 
     // hint line
@@ -416,7 +458,7 @@
       delete hintEl.dataset.tone;
     }
 
-    document.title = recording ? "● Recording — Tape Recorder" : "Tape Recorder";
+    document.title = recording ? "* Recording - Tape Recorder" : "Tape Recorder";
 
     renderTime();
   }
@@ -430,7 +472,7 @@
 
     if (mode === "playing") {
       if (!scrubbing) {
-        const limit = trackDurationSec(selected);
+        const limit = trackDurationSec();
         let now = positionSec;
         try {
           now = audio.currentTime;
@@ -490,7 +532,7 @@
     if (!audio.hasAttribute("src")) return;
     if (audio.readyState < 1) return; // loadedmetadata will apply pendingSeekSec
     try {
-      const target = clamp(seconds, 0, trackDurationSec(selected));
+      const target = clamp(seconds, 0, trackDurationSec());
       const mediaDuration = audio.duration;
       if (Number.isFinite(mediaDuration) && mediaDuration > 0) {
         audio.currentTime = Math.min(target, mediaDuration);
@@ -532,7 +574,7 @@
       // ignore
     }
     mode = "idle";
-    setNotice("Couldn’t play this recording.", "error", { lcd: "PLAY ERROR", duration: 6000 });
+    setNotice("Couldn't play this recording.", "error", { lcd: "PLAY ERROR", duration: 6000 });
   }
 
   function handleAudioMetadata() {
@@ -589,7 +631,7 @@
       positionSec = startAt;
       pendingSeekSec = startAt;
       mode = "paused";
-      setNotice("Couldn’t start playback. Tap PLAY to try again.", "error", {
+      setNotice("Couldn't start playback. Tap PLAY to try again.", "error", {
         lcd: "PLAY ERROR",
         duration: 5000,
       });
@@ -660,36 +702,6 @@
   }
 
   // -------------------------------------------------------------------------
-  // Track switching
-  // -------------------------------------------------------------------------
-
-  function selectTrack(index) {
-    if (isBusyMode()) return;
-    if (index === selected || index < 0 || index >= TRACK_COUNT) return;
-
-    clearNotice();
-
-    playRequestId += 1;
-    stopTicker();
-    try {
-      audio.pause();
-    } catch (_error) {
-      // ignore
-    }
-
-    selected = index;
-    mode = "idle";
-    positionSec = 0;
-    pendingSeekSec = 0;
-    scrubbing = false;
-    liveElapsedMs = 0;
-
-    saveSelected();
-    setAudioSource(tracks[selected]);
-    render();
-  }
-
-  // -------------------------------------------------------------------------
   // Recording
   // -------------------------------------------------------------------------
 
@@ -717,9 +729,9 @@
           message: "Recording needs a secure HTTPS connection (or localhost).",
         };
       case "UnsupportedError":
-        return { lcd: "NO REC", message: "Recording isn’t supported in this browser." };
+        return { lcd: "NO REC", message: "Recording isn't supported in this browser." };
       default:
-        return { lcd: "MIC ERROR", message: "Couldn’t access the microphone. Please try again." };
+        return { lcd: "MIC ERROR", message: "Couldn't access the microphone. Please try again." };
     }
   }
 
@@ -777,7 +789,8 @@
         echoCancellation: false,
         noiseSuppression: false,
         autoGainControl: false,
-        channelCount: { ideal: 1 },
+        channelCount: { ideal: 2 },
+        sampleRate: { ideal: 48000 },
       },
       video: false,
     };
@@ -828,14 +841,13 @@
 
     clearNotice();
 
-    const index = selected;
     const previousMode = mode;
-    const previousTrack = tracks[index];
+    const previousTrack = savedTrack;
 
-    let previousPosition = clamp(positionSec, 0, trackDurationSec(index));
+    let previousPosition = clamp(positionSec, 0, trackDurationSec());
     if (previousMode === "playing") {
       try {
-        previousPosition = clamp(audio.currentTime, 0, trackDurationSec(index));
+        previousPosition = clamp(audio.currentTime, 0, trackDurationSec());
       } catch (_error) {
         // keep positionSec
       }
@@ -851,7 +863,6 @@
     }
 
     const session = {
-      index,
       previousMode,
       previousPosition,
       previousTrack,
@@ -890,7 +901,7 @@
     try {
       recorder = createRecorder(stream, pickMimeType());
     } catch (_error) {
-      abortStart(session, "Recording isn’t supported in this browser.", "NO REC");
+      abortStart(session, "Recording isn't supported in this browser.", "NO REC");
       return;
     }
     session.recorder = recorder;
@@ -919,7 +930,7 @@
     try {
       recorder.start(1000);
     } catch (_error) {
-      abortStart(session, "Recording couldn’t start. Please try again.", "REC ERROR");
+      abortStart(session, "Recording couldn't start. Please try again.", "REC ERROR");
       return;
     }
 
@@ -1019,7 +1030,7 @@
     session.chunks = [];
 
     if (elapsedMs < MIN_RECORDING_MS || blob.size === 0) {
-      restorePreviousTake(session, "Too short — nothing was saved.", "TOO SHORT");
+      restorePreviousTake(session, "Too short - nothing was saved.", "TOO SHORT");
       return;
     }
 
@@ -1027,30 +1038,23 @@
 
     let newUrl = null;
     try {
-      const base64 = await blobToBase64(blob);
       const durationMs = Math.max(1, Math.round(elapsedMs));
       const createdAt = Date.now();
-      const stored = {
-        version: 1,
-        mime: session.mime,
-        durationMs,
-        createdAt,
-        data: base64,
-      };
-
-      newUrl = URL.createObjectURL(blob);
       const newTrack = {
         blob,
         mime: session.mime,
         durationMs,
         createdAt,
-        url: newUrl,
+        url: null,
       };
 
-      // setItem is atomic: if the quota is exceeded, the old take is untouched.
-      localStorage.setItem(storageTrackKey(session.index), JSON.stringify(stored));
+      // IndexedDB replaces the record atomically: on failure the old take stays.
+      await writeStoredTrack(newTrack);
 
-      const oldTrack = tracks[session.index];
+      newUrl = URL.createObjectURL(blob);
+      newTrack.url = newUrl;
+
+      const oldTrack = savedTrack;
 
       // Detach the old blob URL before revoking it.
       try {
@@ -1062,29 +1066,27 @@
       audio.load();
       if (oldTrack && oldTrack.url) URL.revokeObjectURL(oldTrack.url);
 
-      tracks[session.index] = newTrack;
+      savedTrack = newTrack;
       liveElapsedMs = 0;
       positionSec = 0;
       pendingSeekSec = 0;
       scrubbing = false;
       mode = "idle";
 
-      if (session.index === selected) {
-        audio.src = newTrack.url;
-        audio.load();
-      }
+      audio.src = newTrack.url;
+      audio.load();
 
-      setNotice("Saved to this device.", "success", { duration: 2600 });
+      setNotice("Saved on this device.", "success", { duration: 2600 });
     } catch (error) {
       if (newUrl) URL.revokeObjectURL(newUrl);
       const quota = isQuotaError(error);
       let message;
       if (quota) {
         message = session.previousTrack
-          ? "Storage is full — the previous take was kept."
-          : "Storage is full — the recording wasn’t saved.";
+          ? "Storage is full - the previous take was kept."
+          : "Storage is full - the recording wasn't saved.";
       } else {
-        message = "Couldn’t save the recording on this device.";
+        message = "Couldn't save the recording on this device.";
       }
       restorePreviousTake(session, message, quota ? "FULL" : "SAVE ERROR");
     }
@@ -1095,10 +1097,6 @@
   // -------------------------------------------------------------------------
 
   function bindEvents() {
-    trackButtons.forEach((button, index) => {
-      button.addEventListener("click", () => selectTrack(index));
-    });
-
     recordBtn.addEventListener("click", () => {
       if (mode === "recording") {
         stopRecording();
@@ -1177,22 +1175,30 @@
   // Boot
   // -------------------------------------------------------------------------
 
-  function init() {
-    storageAvailable = probeStorage();
-    if (storageAvailable) {
-      loadStoredTracks();
-    } else {
+  async function init() {
+    bindEvents();
+    setAudioSource(null);
+    render();
+    registerServiceWorker();
+
+    try {
+      const track = await loadStoredTrack();
+      if (track) {
+        savedTrack = track;
+        setAudioSource(track);
+      }
+      storageAvailable = true;
+    } catch (_error) {
+      storageAvailable = false;
       notice = {
-        text: "Local storage is unavailable — recordings can’t be saved in this browser.",
+        text: "Local storage is unavailable - recordings can't be saved in this browser.",
         tone: "error",
         lcd: "NO STORAGE",
       };
     }
 
-    bindEvents();
-    setAudioSource(tracks[selected]);
+    storageReady = true;
     render();
-    registerServiceWorker();
   }
 
   init();

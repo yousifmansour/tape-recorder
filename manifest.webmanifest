@@ -1,13 +1,13 @@
 {
   "name": "Tape Recorder",
   "short_name": "Tape Recorder",
-  "description": "A simple three-track, ten-minute tape recorder for practice. Record and play back — everything stays on your device.",
+  "description": "A simple single-track, ten-minute tape recorder for practice. Record and play back — everything stays on your device.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#15110e",
-  "theme_color": "#15110e",
+  "background_color": "#f2ece2",
+  "theme_color": "#f2ece2",
   "categories": ["music", "utilities"],
   "icons": [
     {
